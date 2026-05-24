@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Text Rewriter - Free Online Paraphrasing Tool</title>
+  <meta name="description" content="Free AI-powered text rewriting tool. Paraphrase, summarize, and translate your content instantly. No login required for daily free uses.">
+  <!-- 安全说明：此文件不含任何 API Key。所有请求通过 Vercel 服务端代理转发，密钥安全存储在环境变量中 -->
+  <style>
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== Header ===== */
+    header {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      padding: 40px 20px;
+      text-align: center;
+    }
+    header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    header p { font-size: 16px; opacity: 0.9; }
+
+    /* ===== Main Container ===== */
+    .container { max-width: 720px; margin: 0 auto; padding: 24px 16px; flex: 1; width: 100%; }
+
+    /* ===== Mode Selector ===== */
+    .mode-selector {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .mode-btn {
+      flex: 1; min-width: 100px;
+      padding: 10px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      background: white;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: #4a5568;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .mode-btn:hover { border-color: #93c5fd; background: #eff6ff; }
+    .mode-btn.active { border-color: #2563eb; background: #2563eb; color: white; }
+
+    /* ===== Card ===== */
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      margin-bottom: 16px;
+    }
+
+    /* ===== Input Area ===== */
+    .input-section textarea {
+      width: 100%;
+      min-height: 180px;
+      padding: 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 15px;
+      line-height: 1.6;
+      resize: vertical;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+    .input-section textarea:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+    .input-info {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 8px;
+      font-size: 13px;
+      color: #718096;
+    }
+    .char-count.over-limit { color: #e53e3e; font-weight: 600; }
+
+    /* ===== Submit Button ===== */
+    .submit-btn {
+      display: block; width: 100%;
+      padding: 14px 24px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 16px;
+    }
+    .submit-btn:hover { background: #1d4ed8; }
+    .submit-btn:disabled {
+      background: #a0aec0;
+      cursor: not-allowed;
+    }
+    .submit-btn.loading {
+      background: #60a5fa;
+      pointer-events: none;
+    }
+
+    /* ===== Result Area ===== */
+    .result-section { display: none; }
+    .result-section.visible { display: block; }
+
+    .result-box {
+      background: #f7fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 120px;
+      font-size: 15px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .result-box .placeholder { color: #a0aec0; }
+
+    .result-actions {
+      display: flex; gap: 12px; margin-top: 12px;
+    }
+    .result-actions button {
+      padding: 8px 20px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: white;
+      cursor: pointer;
+      font-size: 14px;
+      color: #4a5568;
+      transition: all 0.2s;
+    }
+    .result-actions button:hover {
+      background: #edf2f7;
+      border-color: #cbd5e0;
+    }
+
+    /* ===== Daily Limit ===== */
+    .limit-bar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      color: #92400e;
+    }
+    .limit-bar .count { font-weight: 700; color: #d97706; }
+    .limit-bar .remaining { margin-left: auto; font-weight: 500; }
+
+    /* ===== Telegram CTA ===== */
+    .tg-cta {
+      text-align: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-radius: 16px;
+      color: white;
+      margin-top: 20px;
+    }
+    .tg-cta h3 { font-size: 18px; margin-bottom: 8px; }
+    .tg-cta p { font-size: 14px; opacity: 0.8; margin-bottom: 16px; }
+    .tg-btn {
+      display: inline-block;
+      padding: 12px 32px;
+      background: #2563eb;
+      color: white;
+      text-decoration: none;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    .tg-btn:hover { background: #1d4ed8; }
+
+    /* ===== Footer ===== */
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #718096;
+      font-size: 13px;
+    }
+
+    /* ===== Error Toast ===== */
+    .toast {
+      position: fixed; top: 20px; right: 20px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      color: white;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateX(100%);
+      transition: all 0.3s;
+      z-index: 999;
+      max-width: 360px;
+    }
+    .toast.show { opacity: 1; transform: translateX(0); }
+    .toast.error { background: #e53e3e; }
+    .toast.success { background: #38a169; }
+    .toast.info { background: #3182ce; }
+
+    /* ===== Loading Spinner ===== */
+    .spinner {
+      display: inline-block;
+      width: 20px; height: 20px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 480px) {
+      header h1 { font-size: 22px; }
+      .mode-btn { min-width: 80px; font-size: 13px; padding: 8px 12px; }
+      .card { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== Header ========== -->
+<header>
+  <h1>AI Text Rewriter</h1>
+  <p>Paraphrase · Summarize · Translate — Free Daily Uses</p>
+</header>
+
+<!-- ========== Toast ========== -->
+<div id="toast" class="toast"></div>
+
+<!-- ========== Main ========== -->
+<div class="container">
+
+  <!-- 每日剩余次数提示 -->
+  <div class="limit-bar" id="limitBar">
+    <span>🆓</span>
+    <span>Free daily uses:</span>
+    <span class="count" id="usedCount">0</span>
+    <span>/</span>
+    <span id="maxCount">5</span>
+    <span class="remaining" id="remainingText">5 remaining today</span>
+  </div>
+
+  <!-- 模式选择 -->
+  <div class="mode-selector">
+    <button class="mode-btn active" data-mode="paraphrase">✏️ Paraphrase</button>
+    <button class="mode-btn" data-mode="summarize">📝 Summarize</button>
+    <button class="mode-btn" data-mode="translate_en">🇬🇧 → English</button>
+    <button class="mode-btn" data-mode="translate_zh">🇨🇳 → Chinese</button>
+  </div>
+
+  <!-- 输入区 -->
+  <div class="card input-section">
+    <textarea id="inputText" placeholder="Paste your text here and click the button below..." maxlength="5000"></textarea>
+    <div class="input-info">
+      <span id="charCount">0 / 5000</span>
+      <span id="wordCount">0 words</span>
+    </div>
+    <button class="submit-btn" id="submitBtn">Rewrite</button>
+  </div>
+
+  <!-- 结果区 -->
+  <div class="card result-section" id="resultSection">
+    <h3 style="font-size:16px;margin-bottom:12px;color:#2d3748;">📄 Result</h3>
+    <div class="result-box" id="resultBox">
+      <span class="placeholder">Your rewritten text will appear here...</span>
+    </div>
+    <div class="result-actions">
+      <button id="copyBtn" onclick="copyResult()">📋 Copy</button>
+    </div>
+  </div>
+
+  <!-- Telegram 升级引导 -->
+  <div class="tg-cta">
+    <h3>🚀 Need Unlimited Access?</h3>
+    <p>Get unlimited daily uses, API keys for developers, and priority support.</p>
+    <a href="https://t.me/huoguang" target="_blank" rel="noopener" class="tg-btn" id="tgLink">
+      💬 Contact via Telegram
+    </a>
+    <p style="margin-top:12px;font-size:13px;opacity:0.6;">
+      Plans from $10 (one-time) • API keys for developers $15 • Custom setup $60
+    </p>
+  </div>
+
+</div>
+
+<footer>
+  <p>Free AI Tool · No Login Required · Daily Limit Resets Automatically</p>
+</footer>
+
+<!-- ========== JavaScript ========== -->
+<script>
+(function() {
+  'use strict';
+
+  // -------------------------------------------------------
+  // 配置
+  // -------------------------------------------------------
+  const API_ENDPOINT = '/api/proxy';
+  const DAILY_LIMIT = 5;  // 每人每天免费次数
+  const STORAGE_KEY = 'ai_tool_daily_usage';
+
+  // -------------------------------------------------------
+  // DOM 引用
+  // -------------------------------------------------------
+  const inputText = document.getElementById('inputText');
+  const submitBtn = document.getElementById('submitBtn');
+  const resultSection = document.getElementById('resultSection');
+  const resultBox = document.getElementById('resultBox');
+  const charCount = document.getElementById('charCount');
+  const wordCount = document.getElementById('wordCount');
+  const usedCount = document.getElementById('usedCount');
+  const remainingText = document.getElementById('remainingText');
+  const toast = document.getElementById('toast');
+  const modeBtns = document.querySelectorAll('.mode-btn');
+  const tgLink = document.getElementById('tgLink');
+
+  let currentMode = 'paraphrase';
+  let toastTimer = null;
+
+  // -------------------------------------------------------
+  // 每日限额管理（localStorage 存储 + 日期校验）
+  // -------------------------------------------------------
+  function getDailyUsage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { date: '', count: 0 };
+      const data = JSON.parse(raw);
+      return data;
+    } catch {
+      return { date: '', count: 0 };
+    }
+  }
+
+  function getTodayStr() {
+    return new Date().toISOString().split('T')[0]; // "2026-05-24"
+  }
+
+  function getRemaining() {
+    const usage = getDailyUsage();
+    const today = getTodayStr();
+    if (usage.date !== today) return DAILY_LIMIT;
+    return Math.max(0, DAILY_LIMIT - usage.count);
+  }
+
+  function incrementUsage() {
+    const today = getTodayStr();
+    const usage = getDailyUsage();
+    if (usage.date !== today) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: today, count: 1 }));
+    } else {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: today, count: usage.count + 1 }));
+    }
+    updateLimitDisplay();
+  }
+
+  function updateLimitDisplay() {
+    const remaining = getRemaining();
+    const usage = getDailyUsage();
+    const today = getTodayStr();
+    const used = usage.date === today ? usage.count : 0;
+    usedCount.textContent = used;
+    remainingText.textContent = `${remaining} remaining today`;
+
+    // 额度耗尽时禁用按钮
+    if (remaining <= 0) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '🔒 Daily Limit Reached';
+    } else {
+      submitBtn.disabled = false;
+      submitBtn.textContent = getSubmitBtnText();
+    }
+  }
+
+  function getSubmitBtnText() {
+    const labels = {
+      paraphrase: '✏️ Rewrite',
+      summarize: '📝 Summarize',
+      translate_en: '🇬🇧 Translate to English',
+      translate_zh: '🇨🇳 Translate to Chinese'
+    };
+    return labels[currentMode] || '✏️ Rewrite';
+  }
+
+  // -------------------------------------------------------
+  // 字符/字数统计
+  // -------------------------------------------------------
+  function updateStats() {
+    const text = inputText.value;
+    const len = text.length;
+    charCount.textContent = `${len} / 5000`;
+
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    wordCount.textContent = `${words} words`;
+
+    // 接近上限时警告
+    if (len > 4500) {
+      charCount.classList.add('over-limit');
+    } else {
+      charCount.classList.remove('over-limit');
+    }
+  }
+
+  inputText.addEventListener('input', updateStats);
+
+  // -------------------------------------------------------
+  // 模式切换
+  // -------------------------------------------------------
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', function() {
+      modeBtns.forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      currentMode = this.dataset.mode;
+      submitBtn.textContent = getSubmitBtnText();
+    });
+  });
+
+  // -------------------------------------------------------
+  // Toast 提示
+  // -------------------------------------------------------
+  function showToast(msg, type = 'info') {
+    if (toastTimer) clearTimeout(toastTimer);
+    toast.textContent = msg;
+    toast.className = `toast ${type}`;
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+    }, 3000);
+  }
+
+  // -------------------------------------------------------
+  // 复制结果
+  // -------------------------------------------------------
+  window.copyResult = function() {
+    const text = resultBox.textContent;
+    if (!text || text === 'Your rewritten text will appear here...') return;
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('✅ Copied to clipboard!', 'success');
+    }).catch(() => {
+      // fallback
+      const range = document.createRange();
+      range.selectNodeContents(resultBox);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.execCommand('copy');
+      sel.removeAllRanges();
+      showToast('✅ Copied!', 'success');
+    });
+  };
+
+  // -------------------------------------------------------
+  // 核心：调用 API
+  // -------------------------------------------------------
+  async function callAPI(message, mode) {
+    const response = await fetch(API_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, mode })
+    });
+
+    if (!response.ok) {
+      let errorMsg = `Server error (${response.status})`;
+      try {
+        const errData = await response.json();
+        if (errData.error) errorMsg = errData.error;
+      } catch {}
+      throw new Error(errorMsg);
+    }
+
+    return await response.json();
+  }
+
+  // -------------------------------------------------------
+  // 提交
+  // -------------------------------------------------------
+  submitBtn.addEventListener('click', async function() {
+    const text = inputText.value.trim();
+    if (!text) {
+      showToast('⚠️ Please enter some text first.', 'error');
+      inputText.focus();
+      return;
+    }
+
+    if (text.length < 10) {
+      showToast('📝 Please enter at least 10 characters.', 'error');
+      return;
+    }
+
+    // 检查每日限额
+    if (getRemaining() <= 0) {
+      showToast('🔒 Daily limit reached. Contact us on Telegram for unlimited access!', 'error');
+      return;
+    }
+
+    // 加载状态
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner"></span> Processing...';
+    resultBox.innerHTML = '<span class="placeholder">⏳ Processing your request...</span>';
+    resultSection.classList.add('visible');
+
+    try {
+      const data = await callAPI(text, currentMode);
+      resultBox.textContent = data.result || 'No result returned.';
+      showToast('✅ Done!', 'success');
+
+      // 成功后扣除一次额度
+      incrementUsage();
+
+    } catch (err) {
+      resultBox.innerHTML = `<span style="color:#e53e3e;">❌ Error: ${err.message}</span>`;
+      showToast(`❌ ${err.message}`, 'error');
+    } finally {
+      updateLimitDisplay();
+      submitBtn.innerHTML = getSubmitBtnText();
+      submitBtn.disabled = false;
+      if (getRemaining() <= 0) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '🔒 Daily Limit Reached';
+      }
+    }
+  });
+
+  // -------------------------------------------------------
+  // Telegram 链接占位提示
+  // -------------------------------------------------------
+  if (tgLink.href.includes('你的TG用户名')) {
+    tgLink.addEventListener('click', function(e) {
+      e.preventDefault();
+      showToast('⚠️ Please update the Telegram link in index.html first!', 'info');
+    });
+  }
+
+  // -------------------------------------------------------
+  // Ctrl/Cmd + Enter 快捷提交
+  // -------------------------------------------------------
+  inputText.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      submitBtn.click();
+    }
+  });
+
+  // -------------------------------------------------------
+  // 初始化
+  // -------------------------------------------------------
+  updateStats();
+  updateLimitDisplay();
+  // 清理旧结果占位
+  resultSection.classList.remove('visible');
+
+})();
+</script>
+</body>
+</html>
